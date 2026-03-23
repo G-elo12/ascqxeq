@@ -1,112 +1,219 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+// app/(tabs)/explore.tsx  — Tab Parking
+import { REST_URL, useScada } from "@/hooks/useScada";
+import React, { useEffect, useRef } from "react";
+import {
+  Animated, Dimensions, Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+const { width: SW } = Dimensions.get("window");
+const COLS = 10;
 
-export default function TabTwoScreen() {
+const C = {
+  bg: "#0A0C0E", surface: "#111416", border: "#1E2428",
+  accent: "#00E5B0", warn: "#FFB020", danger: "#FF4040",
+  info: "#3399FF", textPri: "#E8EDF2", textSec: "#5A6A78", textDim: "#2E3A44",
+  occ: "#FF4040", occDim: "#2E0A0A", free: "#00C48C", freeDim: "#0A2E24",
+};
+const MONO = Platform.select({ ios: "Courier New", android: "monospace" });
+const CELL  = Math.floor((SW - 32 - 44 - (COLS - 1) * 3) / COLS);
+
+// ── Celda ────────────────────────────────────────────────────
+function Cell({ occupied }: { occupied: boolean }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const prev  = useRef(occupied);
+  useEffect(() => {
+    if (prev.current !== occupied) {
+      Animated.sequence([
+        Animated.timing(scale, { toValue: 1.3, duration: 100, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1,   duration: 150, useNativeDriver: true }),
+      ]).start();
+    }
+    prev.current = occupied;
+  }, [occupied]);
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+    <Animated.View style={[
+      s.cell,
+      { backgroundColor: occupied ? C.occDim : C.freeDim, borderColor: occupied ? C.occ : C.free },
+      { transform: [{ scale }] },
+    ]}>
+      <View style={[s.dot, { backgroundColor: occupied ? C.occ : C.free }]} />
+    </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
-  },
-  titleContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+// ── Cuadrícula ───────────────────────────────────────────────
+function Grid({ occupied, capacity }: { occupied: number; capacity: number }) {
+  const slots = Array.from({ length: capacity }, (_, i) => i < occupied);
+  const rows: boolean[][] = [];
+  for (let r = 0; r < slots.length; r += COLS) rows.push(slots.slice(r, r + COLS));
+
+  return (
+    <View style={{ gap: 3 }}>
+      {rows.map((row, ri) => (
+        <View key={ri} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <Text style={s.rowLbl}>{ri * COLS + 1}–{Math.min(ri * COLS + COLS, capacity)}</Text>
+          <View style={{ flexDirection: "row", gap: 3 }}>
+            {row.map((occ, ci) => <Cell key={ci} occupied={occ} />)}
+            {row.length < COLS && Array.from({ length: COLS - row.length }).map((_, ci) => (
+              <View key={`e${ci}`} style={{ width: CELL, height: CELL }} />
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// ── Chip ─────────────────────────────────────────────────────
+function Chip({ label, color }: { label: string; color: string }) {
+  return (
+    <View style={[s.chip, { borderColor: color }]}>
+      <Text style={[s.chipText, { color }]}>{label}</Text>
+    </View>
+  );
+}
+
+// ── Botón ────────────────────────────────────────────────────
+function Btn({ label, active, color, onPress, disabled }: any) {
+  return (
+    <TouchableOpacity
+      style={[s.btn, active && { borderColor: color, backgroundColor: `${color}18` }, disabled && { opacity: 0.35 }]}
+      onPress={onPress} disabled={disabled} activeOpacity={0.7}
+    >
+      <Text style={[s.btnText, { color: active ? color : C.textSec }]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+// ── Pantalla principal ────────────────────────────────────────
+export default function ParkingTab() {
+  const { connected, parking } = useScada();
+  const { lugares_ocupados: occ, capacidad: cap, pluma, sensor_a, sensor_b, ultimo_evento } = parking;
+
+  const pct    = cap > 0 ? occ / cap : 0;
+  const color  = pct >= 1 ? C.danger : pct >= 0.9 ? C.warn : C.accent;
+  const isFull = pct >= 1;
+
+  const setPluma = (pos: "arriba" | "abajo") => {
+    fetch(`${REST_URL}/cmd/parking`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pluma: pos }),
+    }).catch(() => {});
+  };
+
+  const reset = () => fetch(`${REST_URL}/cmd/parking/reset`, { method: "POST" }).catch(() => {});
+
+  return (
+    <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+
+      {/* Header */}
+      <View style={s.header}>
+        <View style={[s.connDot, { backgroundColor: connected ? C.accent : C.danger }]} />
+        <Text style={s.title}>PARKING</Text>
+        <Text style={[s.connLabel, { color: connected ? C.accent : C.danger }]}>
+          {connected ? "EN LÍNEA" : "SIN CONEXIÓN"}
+        </Text>
+      </View>
+
+      {/* Alerta lleno */}
+      {isFull && (
+        <View style={s.alertFull}>
+          <Text style={s.alertText}>⬛  ESTACIONAMIENTO LLENO</Text>
+        </View>
+      )}
+
+      {/* Contador + barra */}
+      <View style={s.panel}>
+        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
+          <Text style={[s.bigNum, { color }]}>{occ}</Text>
+          <Text style={s.bigOf}>/ {cap}</Text>
+          <Text style={s.bigLabel}>OCUPADOS</Text>
+        </View>
+        <View style={s.track}>
+          <View style={[s.fill, { width: `${Math.min(pct * 100, 100)}%`, backgroundColor: color }]} />
+        </View>
+        <View style={s.pctRow}>
+          <Text style={s.meta}>0</Text>
+          <Text style={[s.meta, { color }]}>{Math.round(pct * 100)}%</Text>
+          <Text style={s.meta}>{cap}</Text>
+        </View>
+        {/* Chips estado */}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+          <Chip label={`PLUMA ${pluma.toUpperCase()}`} color={pluma === "abajo" ? C.warn : C.accent} />
+          <Chip label={`IR·A ${sensor_a ? "●" : "○"}`} color={sensor_a ? C.warn : C.textDim} />
+          <Chip label={`IR·B ${sensor_b ? "●" : "○"}`} color={sensor_b ? C.warn : C.textDim} />
+          {ultimo_evento && (
+            <Chip
+              label={`↑ ${ultimo_evento.toUpperCase()}`}
+              color={ultimo_evento === "entrada" ? C.accent : C.info}
+            />
+          )}
+        </View>
+      </View>
+
+      {/* Leyenda */}
+      <View style={{ flexDirection: "row", gap: 16, paddingHorizontal: 4 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: C.occ }} />
+          <Text style={s.meta}>OCUPADO</Text>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: C.free }} />
+          <Text style={s.meta}>LIBRE</Text>
+        </View>
+      </View>
+
+      {/* Cuadrícula */}
+      <View style={s.panel}>
+        <Text style={s.secLabel}>MAPA DE ESPACIOS</Text>
+        <Grid occupied={occ} capacity={cap} />
+      </View>
+
+      {/* Controles */}
+      <View style={s.panel}>
+        <Text style={s.secLabel}>CONTROL PLUMA</Text>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          <Btn label="▲  SUBIR"       active={pluma === "arriba"} color={C.accent}  onPress={() => setPluma("arriba")} disabled={!connected} />
+          <Btn label="▼  BAJAR"       active={pluma === "abajo"}  color={C.warn}    onPress={() => setPluma("abajo")}  disabled={!connected} />
+          <Btn label="↺  RESET"       active={false}              color={C.danger}  onPress={reset}                    disabled={!connected} />
+        </View>
+      </View>
+
+      <Text style={s.footer}>{REST_URL} · {cap} espacios</Text>
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  root:     { flex: 1, backgroundColor: C.bg },
+  content:  { padding: 16, gap: 12, paddingBottom: 40 },
+  header:   { flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border },
+  title:    { fontFamily: MONO, fontSize: 14, fontWeight: "700", color: C.textPri, letterSpacing: 4, flex: 1 },
+  connDot:  { width: 7, height: 7, borderRadius: 4 },
+  connLabel:{ fontFamily: MONO, fontSize: 9, letterSpacing: 1 },
+  panel:    { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 4, padding: 14, gap: 8 },
+  secLabel: { fontFamily: MONO, fontSize: 9, color: C.textSec, letterSpacing: 3 },
+  alertFull:{ backgroundColor: `${C.danger}15`, borderWidth: 1, borderColor: C.danger, borderRadius: 3, paddingVertical: 10, alignItems: "center" },
+  alertText:{ fontFamily: MONO, fontSize: 11, color: C.danger, letterSpacing: 1.5 },
+  bigNum:   { fontFamily: MONO, fontSize: 36, fontWeight: "700", letterSpacing: -1 },
+  bigOf:    { fontFamily: MONO, fontSize: 18, color: C.textSec },
+  bigLabel: { fontFamily: MONO, fontSize: 9, color: C.textSec, letterSpacing: 2, alignSelf: "flex-end", marginBottom: 5 },
+  track:    { height: 5, backgroundColor: C.border, borderRadius: 3, overflow: "hidden" },
+  fill:     { height: "100%", borderRadius: 3 },
+  pctRow:   { flexDirection: "row", justifyContent: "space-between", marginTop: 3 },
+  meta:     { fontFamily: MONO, fontSize: 9, color: C.textSec, letterSpacing: 1 },
+  chip:     { borderWidth: 1, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 4 },
+  chipText: { fontFamily: MONO, fontSize: 9, letterSpacing: 1 },
+  rowLbl:   { fontFamily: MONO, fontSize: 8, color: C.textDim, width: 36, letterSpacing: 0.5 },
+  cell:     { width: CELL, height: CELL, borderRadius: 3, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  dot:      { width: 4, height: 4, borderRadius: 2 },
+  btn:      { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 10 },
+  btnText:  { fontFamily: MONO, fontSize: 11, letterSpacing: 1.5 },
+  footer:   { fontFamily: MONO, fontSize: 8, color: C.textDim, textAlign: "center", letterSpacing: 1, marginTop: 4 },
 });

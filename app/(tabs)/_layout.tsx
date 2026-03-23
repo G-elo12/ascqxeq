@@ -1,35 +1,62 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
+// app/(tabs)/_layout.tsx
+import { Tabs } from "expo-router";
+import { Platform } from "react-native";
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+const MONO = Platform.select({ ios: "Courier New", android: "monospace" });
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+        headerStyle:       { backgroundColor: "#111416" },
+        headerTintColor:   "#E8EDF2",
+        headerTitleStyle:  { fontFamily: MONO, letterSpacing: 3, fontSize: 13 },
+        tabBarStyle: {
+          backgroundColor: "#111416",
+          borderTopColor:  "#1E2428",
+          borderTopWidth:  1,
+          height: Platform.OS === "ios" ? 80 : 58,
+        },
+        tabBarLabelStyle: {
+          fontFamily:    MONO,
+          fontSize:      9,
+          letterSpacing: 2,
+          marginBottom:  Platform.OS === "ios" ? 0 : 6,
+        },
+        tabBarActiveTintColor:   "#00E5B0",
+        tabBarInactiveTintColor: "#5A6A78",
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          title:         "HIDRO",
+          headerTitle:   "HIDROPONÍA",
+          tabBarIcon: ({ color }) => (
+            <TabIcon symbol="◈" color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="explore"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title:         "PARKING",
+          headerTitle:   "PARKING",
+          tabBarIcon: ({ color }) => (
+            <TabIcon symbol="⊞" color={color} />
+          ),
         }}
       />
     </Tabs>
+  );
+}
+
+// Icono de texto monoespaciado en lugar de imagen
+import { Text } from "react-native";
+function TabIcon({ symbol, color }: { symbol: string; color: string }) {
+  return (
+    <Text style={{ fontFamily: MONO, fontSize: 18, color, marginBottom: -2 }}>
+      {symbol}
+    </Text>
   );
 }
